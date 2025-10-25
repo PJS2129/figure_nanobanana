@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 피규어 생성기 (나노 바나나 🍌)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-[#FFF9F0] min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-lg p-6 md:p-10">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">
+                AI 피규어 생성기 <span class="text-yellow-400">🍌</span>
+            </h1>
+            <p class="text-gray-500 mt-2">
+                '나노 바나나' 모델을 사용하여 원하는 피규어 이미지를 만들어 보세요!
+            </p>
+        </header>
+
+        <main>
+            <!-- Image Upload Section -->
+            <div class="mb-6">
+                <label class="block text-lg font-semibold text-gray-700 mb-2">사진을 업로드 해주세요 (선택)</label>
+                <div id="image-preview-container" class="hidden relative w-48 h-48 mx-auto mb-4 border-2 border-dashed rounded-lg p-2">
+                    <img id="image-preview" src="" alt="업로드된 이미지 미리보기" class="w-full h-full object-contain rounded">
+                    <button id="remove-image-btn" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-sm leading-none">&times;</button>
+                </div>
+                <input type="file" id="image-upload" class="hidden" accept="image/*">
+                <label for="image-upload" id="image-upload-label" class="cursor-pointer w-full flex justify-center items-center px-4 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 transition">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <span>사진 선택</span>
+                </label>
+            </div>
+
+            <!-- Prompt Input Section -->
+            <div class="mb-6">
+                <label for="prompt-input" class="block text-lg font-semibold text-gray-700 mb-2">피규어 스타일을 설명해주세요</label>
+                <textarea id="prompt-input" rows="3" class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition" placeholder="예: 우주복을 입고 있는 귀여운 고양이 피규어, 클레이 스타일"></textarea>
+            </div>
+            
+            <!-- API Key Input Section -->
+            <div class="mb-6">
+                <label for="api-key-input" class="block text-lg font-semibold text-gray-700 mb-2">Google AI API Key</label>
+                <input type="password" id="api-key-input" class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition" placeholder="API 키를 여기에 입력하세요">
+                <p class="text-sm text-gray-500 mt-1">API 키는 Google AI Studio에서 발급받을 수 있습니다. 키는 저장되지 않습니다.</p>
+                <p class="text-sm text-gray-600 mt-1">
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">
+                        여기를 눌러 API KEY를 발급받아주세요.
+                    </a>
+                    <button id="how-to-btn" class="text-sm text-blue-500 hover:underline ml-2 focus:outline-none">(발급 방법 안내)</button>
+                </p>
+            </div>
+
+            <!-- Generate Button -->
+            <button id="generate-btn" class="w-full bg-yellow-400 text-white font-bold py-3 px-6 rounded-xl hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 transition-transform transform hover:scale-105 active:scale-95 text-lg">
+                생성하기
+            </button>
+
+            <!-- Result Section -->
+            <div id="result-container" class="mt-8 text-center">
+                <!-- Loader -->
+                <div id="loader" class="hidden mx-auto loader"></div>
+                
+                <!-- Image Display -->
+                <div id="image-wrapper" class="hidden mt-4 bg-gray-100 p-2 rounded-xl">
+                     <img id="result-image" src="" alt="생성된 이미지" class="w-full max-w-md mx-auto rounded-lg shadow-md">
+                </div>
+
+                <!-- Error Message -->
+                <p id="error-message" class="hidden text-red-500 mt-4"></p>
+            </div>
+        </main>
+
+        <footer class="mt-8 pt-4 border-t border-gray-200 text-center">
+            <p class="text-sm text-gray-500">제작: 제이에스에듀랩</p>
+        </footer>
+    </div>
+
+    <!-- API Key Modal -->
+    <div id="api-key-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl p-6 md:p-8 relative">
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-3xl focus:outline-none">&times;</button>
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">API 키 발급 방법</h2>
+            <ol class="list-decimal list-inside space-y-3 text-gray-700">
+                <li><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-medium">Google AI Studio</a><span> 링크에 접속합니다.</span></li>
+                <li>Google 계정으로 로그인합니다.</li>
+                <li class="font-medium">"Create API key in new project" (또는 "새 프로젝트에서 API 키 만들기") 버튼을 클릭합니다.</li>
+                <li>생성된 API 키(긴 문자열)를 복사합니다.</li>
+                <li>복사한 키를 앱의 "Google AI API Key" 입력란에 붙여넣습니다.</li>
+            </ol>
+            <button id="modal-close-btn-bottom" class="mt-6 w-full bg-yellow-400 text-white font-bold py-2 px-4 rounded-lg hover:bg-yellow-500 transition">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generate-btn');
+        const promptInput = document.getElementById('prompt-input');
+        const loader = document.getElementById('loader');
+        const imageWrapper = document.getElementById('image-wrapper');
+        const resultImage = document.getElementById('result-image');
+        const errorMessage = document.getElementById('error-message');
+        const apiKeyInput = document.getElementById('api-key-input'); // API 키 입력 필드
+
+        // Modal elements
+        const howToBtn = document.getElementById('how-to-btn');
+        const modal = document.getElementById('api-key-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const modalCloseBtnBottom = document.getElementById('modal-close-btn-bottom');
+
+        const imageUpload = document.getElementById('image-upload');
+        const imageUploadLabel = document.getElementById('image-upload-label');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const removeImageBtn = document.getElementById('remove-image-btn');
+
+        let uploadedImage = {
+            base64: null,
+            mimeType: null
+        };
+        
+        // Handle image upload
+        imageUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const fullBase64 = e.target.result;
+                    imagePreview.src = fullBase64;
+                    imagePreviewContainer.classList.remove('hidden');
+                    imageUploadLabel.classList.add('hidden');
+
+                    uploadedImage.mimeType = file.type;
+                    uploadedImage.base64 = fullBase64.split(',')[1];
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Handle remove image
+        removeImageBtn.addEventListener('click', () => {
+            imageUpload.value = ''; // Reset file input
+            imagePreview.src = '';
+            imagePreviewContainer.classList.add('hidden');
+            imageUploadLabel.classList.remove('hidden');
+            uploadedImage.base64 = null;
+            uploadedImage.mimeType = null;
+        });
+
+        // Modal Event Listeners
+        const showModal = () => modal.classList.remove('hidden');
+        const hideModal = () => modal.classList.add('hidden');
+
+        howToBtn.addEventListener('click', (e) => {
+            e.preventDefault(); // Prevent any default button behavior
+            showModal();
+        });
+
+        closeModalBtn.addEventListener('click', hideModal);
+        modalCloseBtnBottom.addEventListener('click', hideModal);
+
+        // Close modal when clicking on the overlay (outside the content)
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                hideModal();
+            }
+        });
+
+
+        // This function makes the API call to generate an image
+        const generateImage = async (prompt, retryCount = 0) => {
+            // Show loader and hide previous results
+            loader.classList.remove('hidden');
+            imageWrapper.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            generateBtn.disabled = true;
+            generateBtn.textContent = '생성 중...';
+            
+            const apiKey = apiKeyInput.value.trim(); // 입력 필드에서 API 키 가져오기
+
+            // API 키가 비어있는지 확인
+            if (apiKey === "") {
+                errorMessage.textContent = 'Google AI API 키를 입력해주세요.';
+                errorMessage.classList.remove('hidden');
+                loader.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.textContent = '생성하기';
+                return; // API 키가 없으면 중단
+            }
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+
+            const parts = [];
+            // Add image data if it exists
+            if (uploadedImage.base64 && uploadedImage.mimeType) {
+                 parts.push({
+                    inlineData: {
+                        mimeType: uploadedImage.mimeType,
+                        data: uploadedImage.base64
+                    }
+                });
+            }
+            // Add the text prompt
+            parts.push({ text: prompt });
+
+            const payload = {
+                contents: [{ parts: parts }],
+                generationConfig: {
+                    responseModalities: ['TEXT', 'IMAGE']
+                },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    // API 키가 잘못되었을 때를 위한 오류 처리 추가
+                    if (response.status === 400 && retryCount === 0) {
+                         try {
+                            const errorResult = await response.json();
+                            if (errorResult?.error?.message.includes("API key not valid")) {
+                                throw new Error("API 키가 올바르지 않습니다. 확인 후 다시 시도해주세요.");
+                            }
+                         } catch(e) {
+                             throw new Error(e.message || `HTTP error! status: ${response.status}`);
+                         }
+                    }
+                    if (response.status === 429 && retryCount < 5) { // Too many requests
+                        const delay = Math.pow(2, retryCount) * 1000 + Math.random() * 1000;
+                        console.log(`Rate limited. Retrying in ${delay.toFixed(0)}ms...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        return generateImage(prompt, retryCount + 1); // Retry with backoff
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+
+                if (base64Data) {
+                    const imageUrl = `data:image/png;base64,${base64Data}`;
+                    resultImage.src = imageUrl;
+                    imageWrapper.classList.remove('hidden');
+                } else {
+                    console.error("API response error:", result);
+                    const errorText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "이미지 데이터를 받지 못했습니다. 프롬프트를 수정하여 다시 시도해 보세요.";
+                    throw new Error(errorText);
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                errorMessage.textContent = `오류가 발생했습니다: ${error.message}`;
+                errorMessage.classList.remove('hidden');
+            } finally {
+                // Hide loader and re-enable button
+                loader.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.textContent = '생성하기';
+            }
+        };
+
+        // Event listener for the generate button
+        generateBtn.addEventListener('click', () => {
+            const prompt = promptInput.value;
+            const apiKey = apiKeyInput.value.trim(); // 버튼 클릭 시에도 API 키 확인
+
+            // 생성하기 전에 API 키가 있는지 다시 확인
+            if (apiKey === "") {
+                errorMessage.textContent = 'Google AI API 키를 입력해주세요.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            if (prompt.trim() === '' && !uploadedImage.base64) {
+                errorMessage.textContent = '사진을 업로드하거나 피규어 설명을 입력해주세요.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            // If only an image is provided, use a default prompt
+            const finalPrompt = prompt.trim() === '' ? '이 사진을 귀여운 피규어 스타일로 바꿔줘' : prompt;
+            generateImage(finalPrompt);
+        });
+
+    </script>
+</body>
+</html>
+
+
+
